@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lampe konfigurieren</title>
+<style>
+  :root { --bg:#1a1612; --fg:#f0e6d2; --muted:#c9b896; --line:#3a322a; }
+  * { box-sizing:border-box; }
+  body { font-family:Georgia,serif; background:var(--bg); color:var(--fg);
+         margin:0; padding:24px 16px 48px; }
+  h1 { font-size:1.6rem; margin:0 0 4px; }
+  .sub { color:var(--muted); margin:0 0 24px; font-size:.95rem; }
+  h2 { font-size:1rem; letter-spacing:.08em; text-transform:uppercase;
+       color:var(--muted); margin:28px 0 12px; font-weight:normal; }
+  .buehne { background:#0f0d0b; border:1px solid var(--line); border-radius:8px;
+            padding:24px 16px; display:flex; flex-direction:column;
+            align-items:center; justify-content:flex-end; min-height:240px; }
+  .schirm { width:120px; height:60px; border-radius:6px 6px 40% 40%;
+            margin-bottom:2px; transition:background .3s, box-shadow .3s; }
+  .buch { border-radius:2px; margin-top:2px; cursor:pointer;
+          display:flex; align-items:center; justify-content:center;
+          font-size:.7rem; color:#00000066; }
+  .leer { color:#6b6055; font-size:.9rem; padding:40px 0; }
+  .sockel { width:150px; height:10px; background:#2a241d; border-radius:3px; margin-top:4px; }
+  .wahl { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  button { font-family:inherit; font-size:.9rem; color:var(--fg);
+           background:#251f19; border:1px solid var(--line); border-radius:6px;
+           padding:12px 10px; text-align:left; cursor:pointer; }
+  button:active { background:#2f2820; }
+  .punkt { display:inline-block; width:10px; height:10px; border-radius:50%;
+           margin-right:8px; vertical-align:middle; }
+  .preis { border-top:1px solid var(--line); margin-top:28px; padding-top:16px; }
+  .zeile { display:flex; justify-content:space-between; color:var(--muted);
+           font-size:.9rem; margin-bottom:6px; }
+  .summe { display:flex; justify-content:space-between; font-size:1.25rem;
+           margin-top:12px; }
+  .hinweis { color:#6b6055; font-size:.8rem; margin-top:24px; line-height:1.5; }
+  .reset { background:none; border:none; color:#6b6055; text-decoration:underline;
+           padding:8px 0; }
+</style>
+</head>
+<body>
+
+<h1>Deine Lampe</h1>
+<p class="sub">Bücher antippen zum Hinzufügen. Buch im Stapel antippen zum Entfernen.</p>
+
+<div class="buehne" id="buehne"></div>
+
+<h2>Bücher</h2>
+<div class="wahl" id="wahl"></div>
+
+<h2>Lichtfarbe</h2>
+<div class="wahl" id="licht"></div>
+
+<div class="preis">
+  <div class="zeile"><span>Grundpreis (Fassung, Kabel, LED)</span><span>49,00 €</span></div>
+  <div class="zeile"><span id="buchZeile">Bücher (0)</span><span id="buchPreis">0,00 €</span></div>
+  <div class="summe"><span>Gesamt</span><span id="gesamt">49,00 €</span></div>
+</div>
+
+<button class="reset" onclick="stapel=[];zeichne()">Zurücksetzen</button>
+
+<p class="hinweis">Prototyp: Vorschau und Preis funktionieren, Warenkorb und Bezahlung folgen später.</p>
+
+<script>
+  const BUECHER = [
+    { name:"Leinen dunkelrot", farbe:"#7a2b22", preis:8,  dicke:26 },
+    { name:"Leder braun",      farbe:"#5b3a21", preis:12, dicke:34 },
+    { name:"Leinen grün",      farbe:"#2f4a35", preis:8,  dicke:22 },
+    { name:"Antiquariat blau", farbe:"#2b3c5a", preis:10, dicke:30 },
+    { name:"Papprücken creme", farbe:"#c9b896", preis:6,  dicke:18 },
+    { name:"Halbleinen ocker", farbe:"#8a6a2f", preis:9,  dicke:24 }
+  ];
+  const LICHT = [
+    { name:"Warmweiß", farbe:"#ffd9a0" },
+    { name:"Bernstein", farbe:"#ff9d3d" }
+  ];
+  const MAX = 6;
+  let stapel = [];
+  let licht = 0;
+
+  function zeichne() {
+    const b = document.getElementById("buehne");
+    b.innerHTML = "";
+
+    const schirm = document.createElement("div");
+    schirm.className = "schirm";
+    schirm.style.background = LICHT[licht].farbe;
+    schirm.style.boxShadow = "0 0 60px 20px " + LICHT[licht].farbe + "55";
+    b.appendChild(schirm);
+
+    if (stapel.length === 0) {
+      const leer = document.createElement("div");
+      leer.className = "leer";
+      leer.textContent = "Noch kein Buch gewählt";
+      b.appendChild(leer);
+    }
+
+    stapel.forEach(function(i, pos) {
+      const buch = BUECHER[i];
+      const el = document.createElement("div");
+      el.className = "buch";
+      el.style.background = buch.farbe;
+      el.style.height = buch.dicke + "px";
+      el.style.width = (150 - pos * 6) + "px";
+      el.title = buch.name;
+      el.onclick = function() { stapel.splice(pos, 1); zeichne(); };
+      b.appendChild(el);
+    });
+
+    const sockel = document.createElement("div");
+    sockel.className = "sockel";
+    b.appendChild(sockel);
+
+    const summeBuecher = stapel.reduce(function(s, i) { return s + BUECHER[i].preis; }, 0);
+    document.getElementById("buchZeile").textContent = "Bücher (" + stapel.length + ")";
+    document.getElementById("buchPreis").textContent = summeBuecher.toFixed(2).replace(".", ",") + " €";
+    document.getElementById("gesamt").textContent = (49 + summeBuecher).toFixed(2).replace(".", ",") + " €";
+  }
+
+  BUECHER.forEach(function(buch, i) {
+    const btn = document.createElement("button");
+    btn.innerHTML = '<span class="punkt" style="background:' + buch.farbe + '"></span>' +
+                    buch.name + '<br><span style="color:#8a7f70;font-size:.8rem">' +
+                    buch.preis.toFixed(2).replace(".", ",") + ' €</span>';
+    btn.onclick = function() {
+      if (stapel.length >= MAX) { alert("Maximal " + MAX + " Bücher pro Lampe."); return; }
+      stapel.push(i);
+      zeichne();
+    };
+    document.getElementById("wahl").appendChild(btn);
+  });
+
+  LICHT.forEach(function(l, i) {
+    const btn = document.createElement("button");
+    btn.innerHTML = '<span class="punkt" style="background:' + l.farbe + '"></span>' + l.name;
+    btn.onclick = function() { licht = i; zeichne(); };
+    document.getElementById("licht").appendChild(btn);
+  });
+
+  zeichne();
+</script>
+</body>
+</html>
